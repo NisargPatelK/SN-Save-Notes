@@ -1,0 +1,59 @@
+name: Deploy to Elastic Beanstalk
+
+on:
+  push:
+    branches:
+      - deploy
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: elastic-beanstalk-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build application
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+
+      - name: Upload and deploy application version
+        env:
+          APPLICATION_NAME: ${{ vars.EB_APPLICATION_NAME }}
+          ENVIRONMENT_NAME: ${{ vars.EB_ENVIRONMENT_NAME }}
+          VERSION_LABEL: deploy-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          JAR_FILE=$(find target -maxdepth 1 -name '*.jar' ! -name '*.jar.original' -print -quit)
+          test -n "$JAR_FILE"
+          BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
+          S3_KEY="$APPLICATION_NAME/$VERSION_LABEL.jar"
+          aws s3 cp "$JAR_FILE" "s3://$BUCKET/$S3_KEY"
+          aws elasticbeanstalk create-application-version \
+            --application-name "$APPLICATION_NAME" \
+            --version-label "$VERSION_LABEL" \
+            --source-bundle S3Bucket="$BUCKET",S3Key="$S3_KEY" \
+            --process
+          aws elasticbeanstalk update-environment \
+            --environment-name "$ENVIRONMENT_NAME" \
+            --version-label "$VERSION_LABEL"

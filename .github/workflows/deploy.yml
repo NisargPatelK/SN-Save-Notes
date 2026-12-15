@@ -1,0 +1,92 @@
+name: Deploy to Elastic Beanstalk
+
+on:
+  push:
+    branches:
+      - deploy
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: elastic-beanstalk-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build application
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
+
+      - name: Debug GitHub OIDC Claims
+        shell: bash
+        run: |
+          TOKEN_JSON=$(curl -sS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
+
+          TOKEN=$(echo "$TOKEN_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['value'])")
+
+          python3 - "$TOKEN" <<'PY'
+          import sys
+          import json
+          import base64
+
+          token = sys.argv[1]
+          payload = token.split('.')[1]
+          payload += '=' * (-len(payload) % 4)
+
+          claims = json.loads(base64.urlsafe_b64decode(payload))
+
+          print("OIDC ISS:", claims.get("iss"))
+          print("OIDC AUD:", claims.get("aud"))
+          print("OIDC SUB:", claims.get("sub"))
+          PY
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          aws-region: ap-south-1
+          role-to-assume: arn:aws:iam::634945387497:role/GitHubActionsElasticBeanstalkDeploy
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Upload and deploy application version
+        env:
+          APPLICATION_NAME: ${{ vars.EB_APPLICATION_NAME }}
+          ENVIRONMENT_NAME: ${{ vars.EB_ENVIRONMENT_NAME }}
+          VERSION_LABEL: deploy-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          ARTIFACT_FILE=$(find target -maxdepth 1 \( -name '*.jar' -o -name '*.war' \) ! -name '*.jar.original' -print -quit)
+          test -n "$ARTIFACT_FILE"
+          EXT="${ARTIFACT_FILE##*.}"
+
+          BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
+
+          S3_KEY="$APPLICATION_NAME/$VERSION_LABEL.$EXT"
+
+          aws s3 cp "$ARTIFACT_FILE" "s3://$BUCKET/$S3_KEY"
+
+          aws elasticbeanstalk create-application-version \
+            --application-name "$APPLICATION_NAME" \
+            --version-label "$VERSION_LABEL" \
+            --source-bundle S3Bucket="$BUCKET",S3Key="$S3_KEY" \
+            --process
+
+          aws elasticbeanstalk update-environment \
+            --environment-name "$ENVIRONMENT_NAME" \
+            --version-label "$VERSION_LABEL"

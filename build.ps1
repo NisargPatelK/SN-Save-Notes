@@ -5,4 +5,4 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 & (Join-Path $projectRoot '.tools\apache-maven-3.9.9\bin\mvn.cmd') `
   -s (Join-Path $projectRoot 'maven-settings.xml') `
-  -DskipTests package
+  -DskipTests clean package

@@ -33,6 +33,7 @@
             <groupId>org.glassfish</groupId>
             <artifactId>jakarta.faces</artifactId>
             <version>3.0.3</version>
+            <scope>provided</scope>
         </dependency>
 
         <!-- Jakarta CDI -->
@@ -48,6 +49,7 @@
             <groupId>org.apache.openwebbeans</groupId>
             <artifactId>openwebbeans-impl</artifactId>
             <version>2.0.27</version>
+            <scope>provided</scope>
         </dependency>
     </dependencies>
 
@@ -70,11 +72,25 @@
                     <failOnMissingWebXml>false</failOnMissingWebXml>
                 </configuration>
             </plugin>
-            <!-- GlassFish Embedded Server for local testing -->
+            <!-- Payara Micro executable bundle for local & standalone execution -->
             <plugin>
-                <groupId>org.glassfish.maven.plugin</groupId>
-                <artifactId>maven-glassfish-plugin</artifactId>
-                <version>2.1</version>
+                <groupId>fish.payara.maven.plugins</groupId>
+                <artifactId>payara-micro-maven-plugin</artifactId>
+                <version>2.6.0</version>
+                <executions>
+                    <execution>
+                        <id>bundle-war</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>bundle</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <payaraMicroVersion>6.2025.1</payaraMicroVersion>
+                    <deployWar>true</deployWar>
+                    <autoDeployEmptyContextRoot>true</autoDeployEmptyContextRoot>
+                </configuration>
             </plugin>
         </plugins>
     </build>

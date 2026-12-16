@@ -71,15 +71,20 @@ jobs:
           ENVIRONMENT_NAME: ${{ vars.EB_ENVIRONMENT_NAME }}
           VERSION_LABEL: deploy-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          ARTIFACT_FILE=$(find target -maxdepth 1 \( -name '*.jar' -o -name '*.war' \) ! -name '*.jar.original' -print -quit)
-          test -n "$ARTIFACT_FILE"
-          EXT="${ARTIFACT_FILE##*.}"
+          JAR_FILE=$(find target -maxdepth 1 -name '*-microbundle.jar' -print -quit)
+          test -n "$JAR_FILE"
+
+          rm -rf eb-bundle deploy-bundle.zip
+          mkdir -p eb-bundle
+          cp "$JAR_FILE" eb-bundle/app.jar
+          printf 'web: java -jar app.jar --port 5000 --nocluster\n' > eb-bundle/Procfile
+          (cd eb-bundle && zip -q ../deploy-bundle.zip app.jar Procfile)
 
           BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
 
-          S3_KEY="$APPLICATION_NAME/$VERSION_LABEL.$EXT"
+          S3_KEY="$APPLICATION_NAME/$VERSION_LABEL.zip"
 
-          aws s3 cp "$ARTIFACT_FILE" "s3://$BUCKET/$S3_KEY"
+          aws s3 cp deploy-bundle.zip "s3://$BUCKET/$S3_KEY"
 
           aws elasticbeanstalk create-application-version \
             --application-name "$APPLICATION_NAME" \

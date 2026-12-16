@@ -71,13 +71,13 @@ jobs:
           ENVIRONMENT_NAME: ${{ vars.EB_ENVIRONMENT_NAME }}
           VERSION_LABEL: deploy-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          JAR_FILE=$(find target -maxdepth 1 -name '*-microbundle.jar' -print -quit)
+          JAR_FILE=$(find target -maxdepth 1 -name '*.jar' ! -name '*.jar.original' -print -quit)
           test -n "$JAR_FILE"
 
           rm -rf eb-bundle deploy-bundle.zip
           mkdir -p eb-bundle
           cp "$JAR_FILE" eb-bundle/app.jar
-          printf 'web: java -jar app.jar --port 5000 --nocluster\n' > eb-bundle/Procfile
+          printf 'web: java -jar app.jar\n' > eb-bundle/Procfile
           (cd eb-bundle && zip -q ../deploy-bundle.zip app.jar Procfile)
 
           BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)

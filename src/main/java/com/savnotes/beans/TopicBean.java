@@ -85,25 +85,64 @@ public class TopicBean implements Serializable {
     }
 
     public List<Topic> getDisplayPendingTopics() {
-        return topics.stream()
-                .filter(t -> !t.isArchived())
-                .filter(this::matchesCurrentFilters)
-                .collect(Collectors.toList());
+        return getDisplayPendingTopicsFor("All");
     }
 
     public List<Topic> getDisplayArchivedTopics() {
+        return getDisplayArchivedTopicsFor("All");
+    }
+
+    public List<Topic> getDisplayPendingTopicsFor(String owner) {
         return topics.stream()
-                .filter(Topic::isArchived)
-                .filter(this::matchesCurrentFilters)
+                .filter(t -> !t.isArchived())
+                .filter(t -> isVisibleToOwner(t, owner))
+                .filter(this::matchesSearch)
                 .collect(Collectors.toList());
     }
 
-    private boolean matchesCurrentFilters(Topic topic) {
-        if (!"All".equals(filterOwner)) {
-            if (topic.getOwner() == null || !topic.getOwner().equals(filterOwner)) {
-                return false;
-            }
+    public List<Topic> getDisplayArchivedTopicsFor(String owner) {
+        return topics.stream()
+                .filter(Topic::isArchived)
+                .filter(t -> isVisibleToOwner(t, owner))
+                .filter(this::matchesSearch)
+                .collect(Collectors.toList());
+    }
+
+    public int getPendingCountForPerson(String owner) {
+        if ("All".equals(owner)) {
+            return getTotalPendingCount();
         }
+        if (!"Me".equals(owner) && !"Other".equals(owner)) {
+            return 0;
+        }
+        return (int) topics.stream()
+                .filter(t -> !t.isArchived())
+                .filter(t -> owner.equals(t.getOwner()))
+                .count();
+    }
+
+    public int getArchivedCountFor(String owner) {
+        if ("All".equals(owner)) {
+            return getArchivedCount();
+        }
+        if (!"Me".equals(owner) && !"Other".equals(owner)) {
+            return 0;
+        }
+        return (int) topics.stream()
+                .filter(Topic::isArchived)
+                .filter(t -> owner.equals(t.getOwner()))
+                .count();
+    }
+
+    private boolean isVisibleToOwner(Topic topic, String owner) {
+        if ("All".equals(owner)) {
+            return "All".equals(filterOwner) || (topic.getOwner() != null && topic.getOwner().equals(filterOwner));
+        }
+        return ("Me".equals(owner) || "Other".equals(owner))
+                && owner.equals(topic.getOwner());
+    }
+
+    private boolean matchesSearch(Topic topic) {
         if (isBlank(searchText)) {
             return true;
         }

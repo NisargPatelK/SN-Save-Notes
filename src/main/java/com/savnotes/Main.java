@@ -40,6 +40,7 @@ public class Main {
         ctx.addWelcomeFile("index.html");
         ctx.addWelcomeFile("index.xhtml");
         ctx.setSessionTimeout(30);
+        registerMimeMappings(ctx);
 
         // Register Weld CDI before Jakarta Faces so BeanManager is available to Mojarra.
         ctx.addServletContainerInitializer(new EnhancedListener(), Collections.emptySet());
@@ -56,6 +57,19 @@ public class Main {
         tomcat.start();
         System.out.println("SN - Save Notes started on port " + port);
         tomcat.getServer().await();
+    }
+
+    private static void registerMimeMappings(Context ctx) {
+        ctx.addMimeMapping("css", "text/css");
+        ctx.addMimeMapping("js", "application/javascript");
+        ctx.addMimeMapping("html", "text/html");
+        ctx.addMimeMapping("xhtml", "application/xhtml+xml");
+        ctx.addMimeMapping("jpg", "image/jpeg");
+        ctx.addMimeMapping("jpeg", "image/jpeg");
+        ctx.addMimeMapping("png", "image/png");
+        ctx.addMimeMapping("webp", "image/webp");
+        ctx.addMimeMapping("svg", "image/svg+xml");
+        ctx.addMimeMapping("ico", "image/x-icon");
     }
 
     private static int resolvePort(String[] args) {

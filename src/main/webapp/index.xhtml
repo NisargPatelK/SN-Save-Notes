@@ -8,248 +8,308 @@
 <h:head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SN - Save Notes</title>
+    <title>Save Notes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;display=swap" />
     <h:outputStylesheet name="css/main.css" />
 </h:head>
 <h:body>
-    <div class="container">
-        <!-- Header and Navigation -->
-        <header class="header">
-            <div class="header-content">
-                <div class="logo">
-                    <h1>✨ SN</h1>
-                    <span class="subtitle">Save Notes</span>
-                </div>
-                <div class="user-profiles">
-                    <div class="profile-item">
-                        <div class="profile-avatar avatar-me">P1</div>
-                        <span class="profile-name">Person 1</span>
+    <div class="page-shell">
+        <header class="site-header">
+            <div class="header-inner">
+                <div class="brand">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 3 14 8 19 8" />
+                            <line x1="9" y1="13" x2="15" y2="13" />
+                            <line x1="9" y1="17" x2="13" y2="17" />
+                        </svg>
+                    </span>
+                    <div class="brand-text">
+                        <h1>Save Notes</h1>
+                        <p class="brand-subtitle">Shared discussion ledger</p>
                     </div>
-                    <div class="profile-separator">•</div>
-                    <div class="profile-item">
-                        <div class="profile-avatar avatar-other">P2</div>
-                        <span class="profile-name">Person 2</span>
+                </div>
+
+                <div class="participants" aria-label="Participants">
+                    <div class="participant">
+                        <span class="participant-code participant-me">P1</span>
+                        <span class="participant-label">Person 1</span>
+                    </div>
+                    <span class="participant-divider" aria-hidden="true">/</span>
+                    <div class="participant">
+                        <span class="participant-code participant-other">P2</span>
+                        <span class="participant-label">Person 2</span>
                     </div>
                 </div>
             </div>
         </header>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Notifications -->
-            <h:form id="messageForm" rendered="#{not empty topicBean.successMessage or not empty topicBean.errorMessage}">
-                <c:if test="#{not empty topicBean.successMessage}">
-                    <div class="notification notification-success">
-                        <span class="notification-icon">✓</span>
-                        <span>#{topicBean.successMessage}</span>
+        <div class="workspace">
+            <aside class="rail" aria-label="Summary and filters">
+                <section class="ledger-panel">
+                    <h2 class="panel-heading">Summary</h2>
+                    <div class="ledger-primary">
+                        <span class="ledger-primary-label">Pending topics</span>
+                        <span class="ledger-primary-value">#{topicBean.totalPendingCount}</span>
                     </div>
-                </c:if>
-                <c:if test="#{not empty topicBean.errorMessage}">
-                    <div class="notification notification-error">
-                        <span class="notification-icon">!</span>
-                        <span>#{topicBean.errorMessage}</span>
-                    </div>
-                </c:if>
-            </h:form>
+                    <dl class="ledger-list">
+                        <div class="ledger-row">
+                            <dt><span class="swatch swatch-me" aria-hidden="true"></span>Person 1</dt>
+                            <dd>#{topicBean.myTopicsCount}</dd>
+                        </div>
+                        <div class="ledger-row">
+                            <dt><span class="swatch swatch-other" aria-hidden="true"></span>Person 2</dt>
+                            <dd>#{topicBean.otherPersonTopicsCount}</dd>
+                        </div>
+                        <div class="ledger-row">
+                            <dt><span class="swatch swatch-both" aria-hidden="true"></span>Joint</dt>
+                            <dd>#{topicBean.bothTopicsCount}</dd>
+                        </div>
+                        <div class="ledger-row ledger-row-muted">
+                            <dt><span class="swatch swatch-archived" aria-hidden="true"></span>Archived</dt>
+                            <dd>#{topicBean.archivedCount}</dd>
+                        </div>
+                    </dl>
+                </section>
 
-            <!-- Dashboard Statistics -->
-            <section class="dashboard-stats">
-                <div class="stat-card">
-                    <div class="stat-label">Total Pending</div>
-                    <div class="stat-value">#{topicBean.totalPendingCount}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label stat-label-me">My Topics</div>
-                    <div class="stat-value stat-value-me">#{topicBean.myTopicsCount}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label stat-label-other">Other's Topics</div>
-                    <div class="stat-value stat-value-other">#{topicBean.otherPersonTopicsCount}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label stat-label-both">Joint Topics</div>
-                    <div class="stat-value stat-value-both">#{topicBean.bothTopicsCount}</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-label">Archived</div>
-                    <div class="stat-value">#{topicBean.archivedCount}</div>
-                </div>
-            </section>
-
-            <!-- Add Topic Button and Controls -->
-            <section class="controls-section">
-                <div class="controls-left">
-                    <h:form id="filterForm">
-                        <div class="search-box">
-                            <h:inputText id="searchInput"
-                                        value="#{topicBean.searchText}"
-                                        placeholder="Search topics..."
-                                        styleClass="search-input" />
+                <section class="controls-panel">
+                    <h2 class="panel-heading">Filter</h2>
+                    <h:form id="filterForm" styleClass="filter-form">
+                        <div class="field-block">
+                            <label for="filterForm:searchInput" class="field-label">Search</label>
+                            <div class="search-field">
+                                <span class="search-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="7" />
+                                        <line x1="20" y1="20" x2="16" y2="16" />
+                                    </svg>
+                                </span>
+                                <h:inputText id="searchInput"
+                                             value="#{topicBean.searchText}"
+                                             placeholder="Title or notes"
+                                             styleClass="text-input search-input" />
+                            </div>
                         </div>
 
-                        <div class="filter-group">
-                            <label>Filter by Owner:</label>
+                        <div class="field-block">
+                            <label for="filterForm:filterOwner" class="field-label">Owner</label>
                             <h:selectOneMenu id="filterOwner"
-                                           value="#{topicBean.filterOwner}"
-                                           onchange="submit()">
-                                <f:selectItem itemValue="All" itemLabel="All Topics" />
-                                <f:selectItem itemValue="Me" itemLabel="My Topics" />
-                                <f:selectItem itemValue="Other" itemLabel="Other's Topics" />
-                                <f:selectItem itemValue="Both" itemLabel="Joint Topics" />
+                                             value="#{topicBean.filterOwner}"
+                                             onchange="submit()"
+                                             styleClass="select-input">
+                                <f:selectItem itemValue="All" itemLabel="All topics" />
+                                <f:selectItem itemValue="Me" itemLabel="Person 1" />
+                                <f:selectItem itemValue="Other" itemLabel="Person 2" />
+                                <f:selectItem itemValue="Both" itemLabel="Joint" />
                             </h:selectOneMenu>
                         </div>
+
+                        <h:commandButton value="Apply search" styleClass="btn-subtle btn-full" />
                     </h:form>
-                </div>
 
-                <button class="btn-add-topic" onclick="showAddTopicModal()">
-                    + Add Topic
-                </button>
-            </section>
-
-            <!-- Pending Topics Section -->
-            <section class="topics-section">
-                <h2 class="section-title">Pending Discussion</h2>
-
-                <c:if test="#{not topicBean.hasPendingTopics()}">
-                    <div class="empty-state">
-                        <div class="empty-icon">✓</div>
-                        <p>All topics completed!</p>
-                        <small>No pending discussions at the moment</small>
+                    <div class="rail-action">
+                        <button type="button" class="btn-accent btn-full" onclick="showAddTopicModal()">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="12" y1="5" x2="12" y2="19" />
+                                <line x1="5" y1="12" x2="19" y2="12" />
+                            </svg>
+                            <span>New topic</span>
+                        </button>
                     </div>
-                </c:if>
+                </section>
+            </aside>
 
-                <div class="topics-grid">
-                    <c:forEach items="#{topicBean.displayPendingTopics}" var="topic">
-                        <div class="topic-card topic-card-#{topic.colorIndicator}">
-                            <div class="topic-header">
-                                <div class="topic-indicator topic-indicator-#{topic.colorIndicator}"></div>
-                                <div class="topic-info">
-                                    <h3 class="topic-title">#{topic.title}</h3>
-                                    <p class="topic-owner">Added by #{topic.owner}</p>
+            <main class="feed">
+                <h:form id="messageForm" rendered="#{not empty topicBean.successMessage or not empty topicBean.errorMessage}">
+                    <c:if test="#{not empty topicBean.successMessage}">
+                        <div class="notice notice-success" role="status">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>#{topicBean.successMessage}</span>
+                        </div>
+                    </c:if>
+                    <c:if test="#{not empty topicBean.errorMessage}">
+                        <div class="notice notice-error" role="alert">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" />
+                                <line x1="12" y1="8" x2="12" y2="12" />
+                                <line x1="12" y1="16" x2="12.01" y2="16" />
+                            </svg>
+                            <span>#{topicBean.errorMessage}</span>
+                        </div>
+                    </c:if>
+                </h:form>
+
+                <section class="topics-section">
+                    <div class="section-header">
+                        <h2 class="section-title">Pending discussion</h2>
+                        <span class="section-count">#{topicBean.displayPendingTopics.size()} shown</span>
+                    </div>
+
+                    <c:if test="#{not topicBean.hasPendingTopics()}">
+                        <div class="empty-state">
+                            <span class="empty-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                            </span>
+                            <p class="empty-title">No pending topics</p>
+                            <p class="empty-detail">All current items have been discussed and archived.</p>
+                        </div>
+                    </c:if>
+
+                    <div class="topics-grid">
+                        <c:forEach items="#{topicBean.displayPendingTopics}" var="topic">
+                            <article class="topic-card topic-card-#{topic.colorIndicator}">
+                                <div class="topic-meta">
+                                    <span class="owner-tag owner-tag-#{topic.colorIndicator}">#{topic.owner}</span>
+                                    <time class="topic-date">#{topic.formattedCreatedAt}</time>
                                 </div>
-                            </div>
 
-                            <p class="topic-description">#{topic.description}</p>
+                                <h3 class="topic-title">#{topic.title}</h3>
+                                <p class="topic-description">#{topic.description}</p>
 
-                            <div class="topic-footer">
-                                <small class="topic-date">#{topic.formattedCreatedAt}</small>
-                                <div class="topic-actions">
+                                <div class="topic-footer">
                                     <h:form id="archiveForm_#{topic.id}" styleClass="inline-form">
                                         <h:commandButton value="Archive"
-                                                        action="#{topicBean.archiveTopic(topic.id)}"
-                                                        styleClass="btn-action btn-archive" />
+                                                         action="#{topicBean.archiveTopic(topic.id)}"
+                                                         styleClass="btn-action btn-archive" />
                                     </h:form>
                                 </div>
-                            </div>
-                        </div>
-                    </c:forEach>
-                </div>
-            </section>
-
-            <!-- Archived Topics Section -->
-            <section class="topics-section archived">
-                <h2 class="section-title">Archived</h2>
-
-                <c:if test="#{not topicBean.hasArchivedTopics()}">
-                    <div class="empty-state">
-                        <div class="empty-icon">📦</div>
-                        <p>No archived topics yet</p>
-                        <small>Completed topics will appear here</small>
+                            </article>
+                        </c:forEach>
                     </div>
-                </c:if>
+                </section>
 
-                <div class="topics-grid">
-                    <c:forEach items="#{topicBean.displayArchivedTopics}" var="topic">
-                        <div class="topic-card topic-card-archived">
-                            <div class="topic-header">
-                                <div class="topic-indicator topic-indicator-gray"></div>
-                                <div class="topic-info">
-                                    <h3 class="topic-title">#{topic.title}</h3>
-                                    <p class="topic-owner">Added by #{topic.owner}</p>
-                                </div>
-                            </div>
+                <section class="topics-section topics-section-archived">
+                    <div class="section-header">
+                        <h2 class="section-title">Archived</h2>
+                        <span class="section-count">#{topicBean.displayArchivedTopics.size()} shown</span>
+                    </div>
 
-                            <p class="topic-description">#{topic.description}</p>
-
-                            <div class="topic-footer">
-                                <small class="topic-date">Completed on #{topic.formattedCreatedDate}</small>
-                                <div class="topic-actions">
-                                    <h:form id="restoreForm_#{topic.id}" styleClass="inline-form">
-                                        <h:commandButton value="Restore"
-                                                        action="#{topicBean.restoreTopic(topic.id)}"
-                                                        styleClass="btn-action btn-restore" />
-                                        <h:commandButton value="Delete"
-                                                        action="#{topicBean.deleteTopic(topic.id)}"
-                                                        styleClass="btn-action btn-delete" />
-                                    </h:form>
-                                </div>
-                            </div>
+                    <c:if test="#{not topicBean.hasArchivedTopics()}">
+                        <div class="empty-state">
+                            <span class="empty-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="21 8 21 21 3 21 3 8" />
+                                    <rect x="1" y="3" width="22" height="5" />
+                                    <line x1="10" y1="12" x2="14" y2="12" />
+                                </svg>
+                            </span>
+                            <p class="empty-title">No archived topics</p>
+                            <p class="empty-detail">Completed discussions will appear here.</p>
                         </div>
-                    </c:forEach>
-                </div>
-            </section>
-        </main>
+                    </c:if>
+
+                    <div class="topics-grid">
+                        <c:forEach items="#{topicBean.displayArchivedTopics}" var="topic">
+                            <article class="topic-card topic-card-archived">
+                                <div class="topic-meta">
+                                    <span class="owner-tag owner-tag-archived">
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <polyline points="20 6 9 17 4 12" />
+                                        </svg>
+                                        <span>Archived</span>
+                                    </span>
+                                    <time class="topic-date">#{topic.formattedCreatedDate}</time>
+                                </div>
+
+                                <h3 class="topic-title">#{topic.title}</h3>
+                                <p class="topic-description">#{topic.description}</p>
+
+                                <div class="topic-footer">
+                                    <span class="topic-owner-note">Owner: #{topic.owner}</span>
+                                    <div class="topic-actions">
+                                        <h:form id="restoreForm_#{topic.id}" styleClass="inline-form">
+                                            <h:commandButton value="Restore"
+                                                             action="#{topicBean.restoreTopic(topic.id)}"
+                                                             styleClass="btn-action btn-restore" />
+                                            <h:commandButton value="Delete"
+                                                             action="#{topicBean.deleteTopic(topic.id)}"
+                                                             styleClass="btn-action btn-delete" />
+                                        </h:form>
+                                    </div>
+                                </div>
+                            </article>
+                        </c:forEach>
+                    </div>
+                </section>
+            </main>
+        </div>
     </div>
 
-    <!-- Add Topic Modal -->
-    <div id="addTopicModal" class="modal">
+    <div id="addTopicModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>Add New Topic</h2>
-                <button class="modal-close" onclick="closeAddTopicModal()">×</button>
+                <h2 id="modalTitle">Add discussion topic</h2>
+                <button type="button" class="modal-close" onclick="closeAddTopicModal()" aria-label="Close modal">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
             </div>
 
             <h:form id="addTopicForm">
-                <div class="form-group">
-                    <label for="topicTitle">Topic Title <span class="required">*</span></label>
-                    <h:inputText id="topicTitle"
-                                 value="#{topicBean.newTopic.title}"
-                                 placeholder="Enter topic title"
-                                 styleClass="form-input" />
-                </div>
+                <div class="modal-body">
+                    <div class="field-block">
+                        <label for="addTopicForm:topicTitle" class="field-label">Title <span class="required">*</span></label>
+                        <h:inputText id="topicTitle"
+                                     value="#{topicBean.newTopic.title}"
+                                     placeholder="Short, specific topic name"
+                                     styleClass="text-input" />
+                    </div>
 
-                <div class="form-group">
-                    <label for="topicDescription">Description</label>
-                    <h:inputTextarea id="topicDescription"
-                                    value="#{topicBean.newTopic.description}"
-                                    placeholder="Add a brief description..."
-                                    styleClass="form-textarea" />
-                </div>
+                    <div class="field-block">
+                        <label for="addTopicForm:topicDescription" class="field-label">Notes</label>
+                        <h:inputTextarea id="topicDescription"
+                                         value="#{topicBean.newTopic.description}"
+                                         placeholder="Context or questions to cover"
+                                         styleClass="text-input textarea-input" />
+                    </div>
 
-                <div class="form-group">
-                    <label>Discussion Owner <span class="required">*</span></label>
-                    <div class="owner-options">
-                        <h:selectOneRadio id="topicOwner"
-                                        value="#{topicBean.newTopic.owner}"
-                                        styleClass="radio-group">
-                            <f:selectItem itemValue="Me" itemLabel="Me (Pink)" />
-                            <f:selectItem itemValue="Other" itemLabel="Other Person (Blue)" />
-                            <f:selectItem itemValue="Both" itemLabel="Both (Purple)" />
-                        </h:selectOneRadio>
+                    <div class="field-block">
+                        <span class="field-label">Owner <span class="required">*</span></span>
+                        <div class="owner-options">
+                            <h:selectOneRadio id="topicOwner"
+                                              value="#{topicBean.newTopic.owner}"
+                                              styleClass="radio-group">
+                                <f:selectItem itemValue="Me" itemLabel="Person 1 (Mine)" />
+                                <f:selectItem itemValue="Other" itemLabel="Person 2 (Other)" />
+                                <f:selectItem itemValue="Both" itemLabel="Both (Joint)" />
+                            </h:selectOneRadio>
+                        </div>
                     </div>
                 </div>
 
-                <div class="form-actions">
-                    <h:commandButton value="Add Topic"
-                                    action="#{topicBean.addTopic()}"
-                                    onclick="closeAddTopicModal()"
-                                    styleClass="btn-primary" />
-                    <button type="button" class="btn-secondary" onclick="closeAddTopicModal()">
+                <div class="modal-footer">
+                    <button type="button" class="btn-subtle" onclick="closeAddTopicModal()">
                         Cancel
                     </button>
+                    <h:commandButton value="Save topic"
+                                     action="#{topicBean.addTopic()}"
+                                     onclick="closeAddTopicModal()"
+                                     styleClass="btn-accent" />
                 </div>
             </h:form>
         </div>
     </div>
 
-    <!-- Modal Overlay -->
     <div id="modalOverlay" class="modal-overlay" onclick="closeAddTopicModal()"></div>
 
-    <!-- JavaScript for Modal Interaction -->
     <script>
         function showAddTopicModal() {
             document.getElementById('addTopicModal').classList.add('show');
             document.getElementById('modalOverlay').classList.add('show');
+            var titleInput = document.getElementById('addTopicForm:topicTitle');
+            if (titleInput) {
+                titleInput.focus();
+            }
         }
 
         function closeAddTopicModal() {
@@ -257,7 +317,6 @@
             document.getElementById('modalOverlay').classList.remove('show');
         }
 
-        // Close modal when pressing Escape
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
                 closeAddTopicModal();

@@ -77,8 +77,8 @@ body {
     color: var(--ink);
     background-color: var(--bg);
     background-image:
-        linear-gradient(180deg, rgba(20, 17, 24, 0.36) 0%, rgba(20, 17, 24, 0.54) 100%),
-        url("#{resource['images/landscape.jpg']}");
+        linear-gradient(180deg, rgba(20, 17, 24, 0.48) 0%, rgba(20, 17, 24, 0.62) 100%),
+        url("#{resource['images/aurora-background.jpg']}");
     background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;
@@ -123,6 +123,15 @@ body {
     gap: 14px;
 }
 
+.brand-link {
+    text-decoration: none;
+}
+
+.brand-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
 .brand-mark {
     width: 38px;
     height: 38px;
@@ -159,6 +168,19 @@ body {
     gap: 10px;
 }
 
+.participant-link {
+    padding: 5px 8px;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+}
+
+.participant-link:hover,
+.participant-link:focus-visible,
+.participant-link.is-active {
+    background-color: rgba(243, 239, 248, 0.08);
+}
+
 .participant {
     display: inline-flex;
     align-items: center;
@@ -190,15 +212,37 @@ body {
     border-color: rgba(139, 168, 214, 0.35);
 }
 
-.participant-label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink-muted);
-}
-
 .participant-divider {
     color: var(--border-strong);
     font-size: 14px;
+}
+
+.search-toolbar {
+    max-width: 1240px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 32px 0;
+}
+
+.top-search-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+}
+
+.top-search-field {
+    flex: 1;
+}
+
+.top-search-form .text-input {
+    min-height: 44px;
+}
+
+.top-search-submit {
+    min-width: 104px;
 }
 
 /* ============================================
@@ -209,7 +253,7 @@ body {
     max-width: 1240px;
     width: 100%;
     margin: 0 auto;
-    padding: 36px 32px 64px;
+    padding: 24px 32px 64px;
     display: grid;
     grid-template-columns: 280px 1fr;
     gap: 40px;
@@ -887,6 +931,10 @@ body {
    ============================================ */
 
 @media (max-width: 960px) {
+    .search-toolbar {
+        padding: 20px 20px 0;
+    }
+
     .workspace {
         grid-template-columns: 1fr;
         gap: 28px;

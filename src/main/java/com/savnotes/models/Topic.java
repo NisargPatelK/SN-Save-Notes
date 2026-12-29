@@ -82,7 +82,17 @@ public class Topic implements Serializable {
         this.archived = archived;
         if (archived) {
             this.archivedAt = LocalDateTime.now();
+        } else {
+            this.archivedAt = null;
         }
+    }
+
+    /**
+     * Restores persisted archive state without overwriting stored timestamps.
+     */
+    public void restoreState(boolean archived, LocalDateTime archivedAt) {
+        this.archived = archived;
+        this.archivedAt = archived ? archivedAt : null;
     }
 
     public LocalDateTime getArchivedAt() {
@@ -98,6 +108,9 @@ public class Topic implements Serializable {
      * "Me" -> pink, "Other" -> blue, "Both" -> purple
      */
     public String getColorIndicator() {
+        if (owner == null) {
+            return "gray";
+        }
         switch (owner) {
             case "Me":
                 return "pink";

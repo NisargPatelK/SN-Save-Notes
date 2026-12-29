@@ -1,205 +1,204 @@
 package com.savnotes.beans;
 
 import com.savnotes.models.Topic;
+import com.savnotes.repository.TopicRepository;
 import jakarta.enterprise.context.SessionScoped;
+import jakarta.faces.context.FacesContext;
+import jakarta.inject.Inject;
 import jakarta.inject.Named;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
- * CDI managed bean for managing topics and dashboard state.
- * This bean handles all frontend interactions including:
- * - Adding and archiving topics
- * - Filtering and searching
- * - Dashboard statistics
+ * CDI managed bean for managing topics and dashboard state backed by MongoDB.
  */
 @Named("topicBean")
 @SessionScoped
 public class TopicBean implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private List<Topic> topics;
-    private Topic newTopic;
+    @Inject
+    private transient TopicRepository topicRepository;
+
+    private List<Topic> topics = new ArrayList<>();
+    private Topic newTopic = new Topic();
     private String searchText = "";
     private String filterOwner = "All"; // All, Me, Other, Both
     private String filterStatus = "Pending"; // Pending, Archived, All
     private String successMessage = "";
     private String errorMessage = "";
 
-    public TopicBean() {
-        this.topics = new ArrayList<>();
-        this.newTopic = new Topic();
-        initializeSampleData();
+    /**
+     * Refreshes topics before view rendering and clears stale messages on non-postback GETs.
+     */
+    public void onPreRender() {
+        FacesContext context = FacesContext.getCurrentInstance();
+        if (context != null && !context.isPostback()) {
+            clearMessages();
+        }
+        loadTopicsFromDb();
     }
 
-    /**
-     * Initialize with sample data for demonstration.
-     */
-    private void initializeSampleData() {
-        topics.add(new Topic("Review Q4 Budget", "Need to finalize budget projections for next quarter", "Me"));
-        topics.add(new Topic("Team Building Event", "Plan summer team outing and activities", "Other"));
-        topics.add(new Topic("Project Kickoff", "Discuss timeline and deliverables for new initiative", "Both"));
-        topics.add(new Topic("Performance Reviews", "Schedule and prepare evaluation meetings", "Me"));
-        topics.add(new Topic("Client Feedback", "Gather feedback from recent presentation", "Other"));
+    private void loadTopicsFromDb() {
+        if (topicRepository == null || !topicRepository.isAvailable()) {
+            this.topics = new ArrayList<>();
+            if (isBlank(this.errorMessage) && topicRepository != null && !isBlank(topicRepository.getConfigurationError())) {
+                this.errorMessage = topicRepository.getConfigurationError();
+            }
+            return;
+        }
 
-        // Add one archived topic for demonstration
-        Topic archived = new Topic("Completed Training", "Staff training sessions completed successfully", "Both");
-        archived.setArchived(true);
-        topics.add(archived);
+        try {
+            this.topics = topicRepository.findAll();
+        } catch (Exception ex) {
+            this.topics = new ArrayList<>();
+            if (isBlank(this.errorMessage)) {
+                String msg = ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
+                if (msg.contains("internal_error")) {
+                    this.errorMessage = "Could not connect to MongoDB Atlas (TLS handshake rejected). Verify that your current IP address is allowed in Atlas Network Access. Details: " + msg;
+                } else {
+                    this.errorMessage = "Could not load topics from MongoDB: " + msg;
+                }
+            }
+        }
     }
 
-    /**
-     * Get all topics (both pending and archived).
-     */
     public List<Topic> getAllTopics() {
         return new ArrayList<>(topics);
     }
 
-    /**
-     * Get pending (non-archived) topics.
-     */
     public List<Topic> getPendingTopics() {
-        return getFilteredTopics(false);
+        return topics.stream()
+                .filter(t -> !t.isArchived())
+                .collect(Collectors.toList());
     }
 
-    /**
-     * Get archived topics.
-     */
     public List<Topic> getArchivedTopics() {
         return topics.stream()
                 .filter(Topic::isArchived)
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Get filtered topics based on current filters and search.
-     */
-    private List<Topic> getFilteredTopics(boolean archivedOnly) {
-        return topics.stream()
-                .filter(t -> {
-                    // Filter by archived status
-                    if (filterStatus.equals("Pending")) {
-                        return !t.isArchived();
-                    } else if (filterStatus.equals("Archived")) {
-                        return t.isArchived();
-                    }
-                    return true; // "All" status
-                })
-                .filter(t -> {
-                    // Filter by owner
-                    if (filterOwner.equals("All")) {
-                        return true;
-                    }
-                    return t.getOwner().equals(filterOwner);
-                })
-                .filter(t -> {
-                    // Filter by search text
-                    if (searchText == null || searchText.isEmpty()) {
-                        return true;
-                    }
-                    String search = searchText.toLowerCase();
-                    return t.getTitle().toLowerCase().contains(search) ||
-                            t.getDescription().toLowerCase().contains(search);
-                })
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Get topics for display in the pending section.
-     */
     public List<Topic> getDisplayPendingTopics() {
         return topics.stream()
                 .filter(t -> !t.isArchived())
-                .filter(t -> filterOwner.equals("All") || t.getOwner().equals(filterOwner))
-                .filter(t -> searchText == null || searchText.isEmpty() ||
-                        t.getTitle().toLowerCase().contains(searchText.toLowerCase()) ||
-                        t.getDescription().toLowerCase().contains(searchText.toLowerCase()))
+                .filter(this::matchesCurrentFilters)
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Get topics for display in the archived section.
-     */
     public List<Topic> getDisplayArchivedTopics() {
         return topics.stream()
                 .filter(Topic::isArchived)
-                .filter(t -> filterOwner.equals("All") || t.getOwner().equals(filterOwner))
-                .filter(t -> searchText == null || searchText.isEmpty() ||
-                        t.getTitle().toLowerCase().contains(searchText.toLowerCase()) ||
-                        t.getDescription().toLowerCase().contains(searchText.toLowerCase()))
+                .filter(this::matchesCurrentFilters)
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Add a new topic.
-     */
+    private boolean matchesCurrentFilters(Topic topic) {
+        if (!"All".equals(filterOwner)) {
+            if (topic.getOwner() == null || !topic.getOwner().equals(filterOwner)) {
+                return false;
+            }
+        }
+        if (isBlank(searchText)) {
+            return true;
+        }
+        String query = searchText.trim().toLowerCase(Locale.ROOT);
+        String title = topic.getTitle() != null ? topic.getTitle().toLowerCase(Locale.ROOT) : "";
+        String description = topic.getDescription() != null ? topic.getDescription().toLowerCase(Locale.ROOT) : "";
+        return title.contains(query) || description.contains(query);
+    }
+
     public void addTopic() {
+        clearMessages();
+
+        if (topicRepository == null || !topicRepository.isAvailable()) {
+            setErrorMessage(topicRepository != null ? topicRepository.getConfigurationError() : "Database is not configured.");
+            return;
+        }
+
         if (newTopic.getTitle() == null || newTopic.getTitle().trim().isEmpty()) {
-            setErrorMessage("Topic title is required");
+            setErrorMessage("Topic title is required.");
             return;
         }
 
-        if (newTopic.getOwner() == null) {
-            setErrorMessage("Please select who this topic is for");
+        if (isBlank(newTopic.getOwner())) {
+            setErrorMessage("Please select an owner for this topic.");
             return;
         }
 
+        newTopic.setTitle(newTopic.getTitle().trim());
+        newTopic.setDescription(newTopic.getDescription() != null ? newTopic.getDescription().trim() : "");
         newTopic.setCreatedAt(LocalDateTime.now());
-        topics.add(newTopic);
-        setSuccessMessage("Topic added successfully!");
 
-        // Reset form
-        newTopic = new Topic();
+        try {
+            topicRepository.insert(newTopic);
+            setSuccessMessage("Topic saved.");
+            newTopic = new Topic();
+            loadTopicsFromDb();
+        } catch (Exception ex) {
+            setErrorMessage("Failed to save topic: " + ex.getMessage());
+        }
     }
 
-    /**
-     * Archive a topic by ID.
-     */
     public void archiveTopic(String topicId) {
-        Topic topic = findTopicById(topicId);
-        if (topic != null) {
-            topic.setArchived(true);
-            setSuccessMessage("Topic archived successfully!");
+        clearMessages();
+        if (topicRepository == null || !topicRepository.isAvailable()) {
+            setErrorMessage(topicRepository != null ? topicRepository.getConfigurationError() : "Database is not configured.");
+            return;
+        }
+        try {
+            if (topicRepository.updateArchived(topicId, true, LocalDateTime.now())) {
+                setSuccessMessage("Topic archived.");
+            } else {
+                setErrorMessage("Topic was not found.");
+            }
+            loadTopicsFromDb();
+        } catch (Exception ex) {
+            setErrorMessage("Failed to archive topic: " + ex.getMessage());
         }
     }
 
-    /**
-     * Restore an archived topic by ID.
-     */
     public void restoreTopic(String topicId) {
-        Topic topic = findTopicById(topicId);
-        if (topic != null) {
-            topic.setArchived(false);
-            setSuccessMessage("Topic restored successfully!");
+        clearMessages();
+        if (topicRepository == null || !topicRepository.isAvailable()) {
+            setErrorMessage(topicRepository != null ? topicRepository.getConfigurationError() : "Database is not configured.");
+            return;
+        }
+        try {
+            if (topicRepository.updateArchived(topicId, false, null)) {
+                setSuccessMessage("Topic restored.");
+            } else {
+                setErrorMessage("Topic was not found.");
+            }
+            loadTopicsFromDb();
+        } catch (Exception ex) {
+            setErrorMessage("Failed to restore topic: " + ex.getMessage());
         }
     }
 
-    /**
-     * Delete a topic by ID.
-     */
     public void deleteTopic(String topicId) {
-        Topic topic = findTopicById(topicId);
-        if (topic != null) {
-            topics.remove(topic);
-            setSuccessMessage("Topic deleted successfully!");
+        clearMessages();
+        if (topicRepository == null || !topicRepository.isAvailable()) {
+            setErrorMessage(topicRepository != null ? topicRepository.getConfigurationError() : "Database is not configured.");
+            return;
+        }
+        try {
+            if (topicRepository.deleteById(topicId)) {
+                setSuccessMessage("Topic deleted.");
+            } else {
+                setErrorMessage("Topic was not found.");
+            }
+            loadTopicsFromDb();
+        } catch (Exception ex) {
+            setErrorMessage("Failed to delete topic: " + ex.getMessage());
         }
     }
 
-    /**
-     * Find a topic by ID.
-     */
-    private Topic findTopicById(String topicId) {
-        return topics.stream()
-                .filter(t -> t.getId().equals(topicId))
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * Get dashboard statistics.
-     */
     public int getTotalPendingCount() {
         return (int) topics.stream().filter(t -> !t.isArchived()).count();
     }
@@ -226,21 +225,18 @@ public class TopicBean implements Serializable {
         return (int) topics.stream().filter(Topic::isArchived).count();
     }
 
-    /**
-     * Check if there are no pending topics.
-     */
     public boolean hasPendingTopics() {
         return getTotalPendingCount() > 0;
     }
 
-    /**
-     * Check if there are no archived topics.
-     */
     public boolean hasArchivedTopics() {
         return getArchivedCount() > 0;
     }
 
-    // Getters and Setters
+    public boolean isDatabaseConfigured() {
+        return topicRepository != null && topicRepository.isAvailable();
+    }
+
     public Topic getNewTopic() {
         return newTopic;
     }
@@ -289,11 +285,12 @@ public class TopicBean implements Serializable {
         this.errorMessage = errorMessage;
     }
 
-    /**
-     * Clear messages after displaying.
-     */
     public void clearMessages() {
         successMessage = "";
         errorMessage = "";
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

@@ -5,6 +5,9 @@
       xmlns:f="http://xmlns.jcp.org/jsf/core"
       xmlns:c="http://xmlns.jcp.org/jsp/jstl/core"
       lang="en">
+<f:metadata>
+    <f:event type="preRenderView" listener="#{topicBean.onPreRender()}" />
+</f:metadata>
 <h:head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,7 +16,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;display=swap" />
-    <h:outputStylesheet name="css/main.css" />
+    <link rel="stylesheet"
+          href="#{request.contextPath}/jakarta.faces.resource/css/main.css.xhtml?v=20261229" />
 </h:head>
 <h:body>
     <div class="page-shell">
@@ -125,15 +129,15 @@
 
             <main class="feed">
                 <h:form id="messageForm" rendered="#{not empty topicBean.successMessage or not empty topicBean.errorMessage}">
-                    <c:if test="#{not empty topicBean.successMessage}">
+                    <h:panelGroup rendered="#{not empty topicBean.successMessage}">
                         <div class="notice notice-success" role="status">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <polyline points="20 6 9 17 4 12" />
                             </svg>
                             <span>#{topicBean.successMessage}</span>
                         </div>
-                    </c:if>
-                    <c:if test="#{not empty topicBean.errorMessage}">
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not empty topicBean.errorMessage}">
                         <div class="notice notice-error" role="alert">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="9" />
@@ -142,7 +146,7 @@
                             </svg>
                             <span>#{topicBean.errorMessage}</span>
                         </div>
-                    </c:if>
+                    </h:panelGroup>
                 </h:form>
 
                 <section class="topics-section">
@@ -151,17 +155,15 @@
                         <span class="section-count">#{topicBean.displayPendingTopics.size()} shown</span>
                     </div>
 
-                    <c:if test="#{not topicBean.hasPendingTopics()}">
-                        <div class="empty-state">
-                            <span class="empty-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                            </span>
-                            <p class="empty-title">No pending topics</p>
-                            <p class="empty-detail">All current items have been discussed and archived.</p>
-                        </div>
-                    </c:if>
+                    <h:panelGroup layout="block" styleClass="empty-state" rendered="#{empty topicBean.displayPendingTopics}">
+                        <span class="empty-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                        </span>
+                        <p class="empty-title">No pending topics</p>
+                        <p class="empty-detail">Add a topic to start the discussion list.</p>
+                    </h:panelGroup>
 
                     <div class="topics-grid">
                         <c:forEach items="#{topicBean.displayPendingTopics}" var="topic">
@@ -192,19 +194,17 @@
                         <span class="section-count">#{topicBean.displayArchivedTopics.size()} shown</span>
                     </div>
 
-                    <c:if test="#{not topicBean.hasArchivedTopics()}">
-                        <div class="empty-state">
-                            <span class="empty-icon" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="21 8 21 21 3 21 3 8" />
-                                    <rect x="1" y="3" width="22" height="5" />
-                                    <line x1="10" y1="12" x2="14" y2="12" />
-                                </svg>
-                            </span>
-                            <p class="empty-title">No archived topics</p>
-                            <p class="empty-detail">Completed discussions will appear here.</p>
-                        </div>
-                    </c:if>
+                    <h:panelGroup layout="block" styleClass="empty-state" rendered="#{empty topicBean.displayArchivedTopics}">
+                        <span class="empty-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="21 8 21 21 3 21 3 8" />
+                                <rect x="1" y="3" width="22" height="5" />
+                                <line x1="10" y1="12" x2="14" y2="12" />
+                            </svg>
+                        </span>
+                        <p class="empty-title">No archived topics</p>
+                        <p class="empty-detail">Completed discussions will appear here.</p>
+                    </h:panelGroup>
 
                     <div class="topics-grid">
                         <c:forEach items="#{topicBean.displayArchivedTopics}" var="topic">

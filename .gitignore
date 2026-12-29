@@ -1,3 +1,5 @@
 .m2/
 .tools/
 target/
+.env
+.env.local
